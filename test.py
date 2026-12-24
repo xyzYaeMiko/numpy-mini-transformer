@@ -159,7 +159,9 @@ def demo_read_content():
     check("messages 被替换为传入内容", model.messages == [content])
 
     out, _ = timed(lambda: model(text="你好"))
-    check("替换后仍可正常生成", len(out) == 1 and isinstance(out[0], str))
+    # __call__ 在 B=1 时直接返回 str（旧的 list[str] 写法也兼容）
+    ok = (isinstance(out, str) and len(out) > 0) or (len(out) == 1 and isinstance(out[0], str))
+    check("替换后仍可正常生成", bool(ok))
 
 
 

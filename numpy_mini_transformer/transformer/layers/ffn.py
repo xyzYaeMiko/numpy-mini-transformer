@@ -51,6 +51,17 @@ class FFN:
             p[...] = ws[idx:idx + n].reshape(p.shape)
             idx += n
 
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致
+
+        :return (W_ih + b_h + W_ho + b_o, )
+        """
+        return np.concatenate([
+            self.dw_ih.ravel(), self.db_h.ravel(),
+            self.dw_ho.ravel(), self.db_o.ravel(),
+        ])
+
     def forward(self, x: np.ndarray) -> np.ndarray:
         """
         前向传播

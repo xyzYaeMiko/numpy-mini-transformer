@@ -37,6 +37,19 @@ class TransformerBlock:
             m.set_w(ws[idx:idx + n])
             idx += n
 
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致：att → ln1 → ln2 → ffn
+
+        :return 一维梯度向量
+        """
+        return np.concatenate([
+            self.att.get_grad(),
+            self.ln1.get_grad(),
+            self.ln2.get_grad(),
+            self.ffn.get_grad(),
+        ])
+
     def forward(self, x: np.ndarray, kv_cache: bool = False) -> np.ndarray:
         """
         前向传播

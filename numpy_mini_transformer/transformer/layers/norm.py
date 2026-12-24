@@ -34,10 +34,19 @@ class LayerNorm:
          :param ws: (d_model * 2, )
         """
         n = self.gamma.size
-        self.gamma = ws[:n].reshape(self.gamma.shape)
-        self.beta = ws[n:2 * n].reshape(self.beta.shape)
+        # 原地拷贝，避免和调用方的数组共享内存（见 embedding.set_w 的说明）
+        self.gamma[...] = ws[:n].reshape(self.gamma.shape)
+        self.beta[...] = ws[n:2 * n].reshape(self.beta.shape)
 
         self.x_hat = None
+
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致
+
+        :return (d_model * 2, )
+        """
+        return np.concatenate([self.dgamma.ravel(), self.dbeta.ravel()])
 
     def forward(self, x: np.ndarray) -> np.ndarray:
         """

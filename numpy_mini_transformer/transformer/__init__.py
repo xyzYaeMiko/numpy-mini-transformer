@@ -1,3 +1,6 @@
+
+__version__ = "0.6.0"
+__author__ = 'xyzYaeMiko'
 from .model import Transformer
 from .layers import (
     InputEmbedding, TransformerBlock, LMHead,

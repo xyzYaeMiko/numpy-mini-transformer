@@ -48,8 +48,19 @@ class InputEmbedding:
     def get_w(self):
         return self.vocab.ravel()
 
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致
+
+        :return (vocab_size * d_model, )
+        """
+        return self.dvocab.ravel()
+
     def set_w(self, ws: np.ndarray):
-        self.vocab = ws.reshape(self.vocab.shape)
+        # 用 [...] = 原地拷贝，而不是 self.vocab = ws.reshape(...)
+        # 后者拿到的是 ws 的视图：之后 update_w 里的 -= 会改掉调用方的数组，
+        # 而且模型会一直吊着一个别人手里的临时数组。
+        self.vocab[...] = np.asarray(ws).reshape(self.vocab.shape)
 
     def __call__(self, token_ids: np.ndarray, offset=0) -> np.ndarray:
         """

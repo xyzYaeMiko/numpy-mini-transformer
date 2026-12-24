@@ -1,8 +1,10 @@
-from .llm import LLM
+
+__version__ = "0.6.0"
+__author__ = 'xyzYaeMiko'
+
+from .llm import *
 from .transformer import *
-from .loss import cross_entropy_loss
-from .train import train
-from .sampling import sample, top_k_filter, top_p_filter
+
 
 
 __all__ = [
@@ -12,7 +14,8 @@ __all__ = [
     "Transformer", "LMHead", "InputEmbedding",
     "softmax", "sample", "top_k_filter", "top_p_filter",
     "cross_entropy_loss", "clip",
+    "TiktokenTokenizer", "Tokenizer",
     "LLM",
     "train",
+    "Adam",
 ]
-

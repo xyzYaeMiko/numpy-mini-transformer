@@ -39,18 +39,35 @@ class Transformer:
         self.ln = LayerNorm(d_model=d_model)
         self.lmh = LMHead(d_model, vocab_size)
 
+        # 参数分段（顺序即 get_w / get_grad 的拼接顺序）
+        self._parts = [self.embedding] + list(self.blocks) + [self.ln, self.lmh]
+        # 每段长度只算一次：set_w / get_grad 每步都要用，
+        # 不能每次都靠 p.get_w().size 去临时分配一个几十 MB 的数组
+        self._sizes = [p.get_w().size for p in self._parts]
+
+    @property
+    def n_params(self) -> int:
+        return sum(self._sizes)
+
     def get_w(self) -> np.ndarray:
         """
         获取权重
 
         :return:np 一维np向量
         """
-        return np.concatenate(
-            [self.embedding.get_w()]
-            + [b.get_w() for b in self.blocks]
-            + [self.ln.get_w()]
-            + [self.lmh.get_w()]
-        )
+        return np.concatenate([p.get_w() for p in self._parts])
+
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 严格一致
+
+        Adam 靠下标把优化器状态和参数对齐，这里顺序错了不会报错，
+        只会让每个参数用上别人的动量，训练“看起来能跑但学不对”。
+        所以 set_w 会校验长度，step 里还会再校验一次。
+
+        :return (n_params, )
+        """
+        return np.concatenate([p.get_grad() for p in self._parts])
 
     def set_w(self, ws: np.ndarray):
         """
@@ -58,18 +75,20 @@ class Transformer:
 
         :param ws 一维
         """
-        idx = 0
-        # 1. vocab
-        n = self.embedding.vocab.size
-        self.embedding.vocab = ws[idx:idx + n].reshape(self.embedding.vocab.shape)
-        idx += n
+        ws = np.asarray(ws)
+        total = sum(self._sizes)
+        if ws.size != total:
+            raise ValueError(f"权重向量长度 {ws.size} 与模型参数数 {total} 不一致")
 
-        # 2. transformer blocks + lm head
-        for p in self.blocks + [self.ln] + [self.lmh]:
-            n = p.get_w().size
+        idx = 0
+        for p, n in zip(self._parts, self._sizes):
             p.set_w(ws[idx:idx + n])
             idx += n
-        ...
+
+    def set_attention_mask(self, mask):
+        """给所有层的 attention 设置固定掩码（(L,S) bool）；传 None 恢复 causal。"""
+        for block in self.blocks:
+            block.att.mask_override = mask
 
     def clear_kv_cache(self):
         for block in self.blocks:

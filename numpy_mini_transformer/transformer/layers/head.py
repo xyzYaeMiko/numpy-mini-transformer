@@ -35,8 +35,17 @@ class LMHead:
         :param ws: (d_model * vocab_size + vocab_size , )
         """
         n = self.W.size
-        self.W = ws[:n].reshape(self.W.shape)
-        self.b = ws[n:n + self.b.size].reshape(self.b.shape)
+        # 原地拷贝，避免和调用方的数组共享内存（见 embedding.set_w 的说明）
+        self.W[...] = ws[:n].reshape(self.W.shape)
+        self.b[...] = ws[n:n + self.b.size].reshape(self.b.shape)
+
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致
+
+        :return (d_model * vocab_size + vocab_size, )
+        """
+        return np.concatenate([self.dw.ravel(), self.db.ravel()])
 
     def forward(self, x: np.ndarray) -> np.ndarray:
         """

@@ -36,6 +36,7 @@ class SingleHeadAttention:
         self.K = None
         self.V = None
         self.mask = None
+        self.mask_override = None  # 外部可设置的固定掩码（None = 按 causal）
 
         self.w_o_pre = None
         self.v_pre = None
@@ -89,6 +90,17 @@ class SingleHeadAttention:
             p[...] = ws[idx:idx + n].reshape(p.shape)
             idx += n
 
+    def get_grad(self) -> np.ndarray:
+        """
+        获取梯度（一维），顺序与 get_w 一致
+
+        :return (4 * d_model * d_k, )
+        """
+        return np.concatenate([
+            self.dW_q.ravel(), self.dW_k.ravel(),
+            self.dW_v.ravel(), self.dW_o.ravel(),
+        ])
+
     def update_cache(self, K_new: np.ndarray, V_new: np.ndarray):
         """
         每个对话（batch）的单个token的键&值向量
@@ -123,7 +135,6 @@ class SingleHeadAttention:
         self.K_cache = kv_cache[0]
         self.V_cache = kv_cache[1]
 
-
     def forward(self, x: np.ndarray, mask=None, kv_cache: bool = False) -> np.ndarray:
         """
          前向传播
@@ -147,6 +158,8 @@ class SingleHeadAttention:
         if kv_cache:
             self.update_cache(K_new=self.K, V_new=self.V)
 
+        if mask is None:
+            mask = self.mask_override
         if self.causal:
             L, S = self.Q.shape[-2], self.K.shape[-2]
             causal_mask = np.tril(np.ones((L, S), dtype=bool))  # 下三角
