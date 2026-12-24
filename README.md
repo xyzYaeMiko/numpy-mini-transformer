@@ -38,8 +38,11 @@ python chat.py 你是谁         # 问一句就退出
 | `vocab_wiki_16k.json` | BPE 词表（16,003） | 同上 |
 | `tokenizer.py` | BPE 编解码器 | 同上 |
 
-> `w.npz` 有 212 MB，超过 GitHub 单文件 100 MB 限制，需要用 **Git LFS**
-> 或放到 **Releases** 里下载。
+> `w.npz` 有 212 MB，超过 GitHub 单文件 100 MB 限制，已放在
+> [**Release v0.6.0**](https://github.com/xyzYaeMiko/numpy-mini-transformer/releases/tag/v0.6.0)
+> 的 Assets 里，点这里直接下载：
+> [w.npz](https://github.com/xyzYaeMiko/numpy-mini-transformer/releases/download/v0.6.0/w.npz)。
+> 下载后放到本目录（与 `chat.py` 同级）即可。
 
 只想验证前向传播、不装词表也没关系：不传 `tokenizer` 时 `LLM` 会退回
 tiktoken 的 `cl100k_base`（GPT-3.5 / GPT-4 同款）加随机权重。
